@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DOCHX ATALAY'IN ZEKASI — Tüm-İşlev Arayüz (Tek Blok)</title>
+<style>
+  :root{
+    --bg:#0b1420; --card:#112135; --text:#e7f0fa; --muted:#b6c7d9;
+    --primary:#1e88e5; --accent:#43a047; --accent2:#66bb6a; --ring:#1e88e533;
+    --orange:#fb8c00; --orange-dark:#ef6c00;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif}
+  a{color:#66bb6a}
+  .app{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh}
+
+  /* Header */
+  header{padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:linear-gradient(180deg,#0e1b2c,#0b1420);border-bottom:1px solid #0f2238}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#1e88e5,#43a047);box-shadow:0 0 22px #1e88e544,inset 0 0 12px #fff2}
+  .brand h1{font-size:18px;margin:0}
+  .tag{padding:2px 8px;border:1px solid #19314c;border-radius:999px;font-size:12px;color:#cfe3f6}
+  .controls{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .mic-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2a6ec2,#1e88e5);color:#fff;border:1px solid #14549a;box-shadow:0 8px 16px #1e88e533;cursor:pointer}
+  .mic-btn.listening{box-shadow:0 0 0 6px var(--ring)}
+  .motto{width:100%;margin-top:6px;font-size:14px;color:#cfe3f6;background:#0d1f33;border:1px solid #173252;border-radius:8px;padding:8px 10px}
+  .userbar{width:100%;display:flex;gap:8px;align-items:center;margin-top:8px}
+  .userbar .btn{background:#1e88e5;color:#fff;border:none;border-radius:10px;padding:8px 12px;cursor:pointer}
+  .userbar .name{margin-left:auto;color:#cfe3f6;font-size:13px}
+
+  /* Main layout */
+  main{padding:12px;display:grid;grid-template-columns: 1fr; gap:12px}
+  .panel{background:var(--card);border:1px solid #173252;border-radius:16px;padding:12px;overflow:hidden}
+  .panel h2{font-size:16px;margin:0 0 8px 0}
+  .desc{font-size:13px;color:var(--muted);margin-bottom:8px}
+
+  /* Quick grid */
+  .grid{display:grid;gap:10px;grid-template-columns:repeat(2,1fr)}
+  @media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+  @media(min-width:1024px){.grid{grid-template-columns:repeat(6,1fr)}}
+  .square{background:#0d1f33;border:1px solid #173252;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:120px;padding:10px;text-align:center;cursor:pointer;transition:transform .06s ease}
+  .square:active{transform:translateY(1px)}
+  .square .title{font-weight:700;margin-bottom:6px}
+  .square .hint{font-size:12px;color:#b6c7d9}
+  .cap{background:linear-gradient(180deg,#1e88e5,#43a047);color:#fff;box-shadow:0 10px 20px #1e88e544;border:0;border-radius:14px}
+  .cap .list{margin-top:6px;font-size:12px;opacity:0.95}
+  .orange{background:linear-gradient(180deg,var(--orange),var(--orange-dark));color:#fff;border:0;box-shadow:0 10px 20px #ef6c0044}
+
+  /* Command + upload + code preview */
+  .cmd-box{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .cmd-input{flex:1;min-height:52px;resize:vertical;background:#0d1f33;color:#e7f0fa;border:1px solid #173252;border-radius:12px;padding:10px}
+  .btn{background:#1e88e5;color:#fff;border:none;border-radius:12px;padding:10px 14px;cursor:pointer;box-shadow:0 6px 16px #1e88e533}
+  .btn.secondary{background:#1b3a5b}
+  .camera-controls{display:flex;gap:8px;align-items:center}
+  .camera-controls .btn{display:flex;gap:6px;align-items:center}
+  .upload{margin-top:10px;border:1px dashed #173252;border-radius:12px;padding:12px;text-align:center;background:#0d1f33}
+  .upload input{display:none}
+  .preview{margin-top:10px;background:#0b1b2c;border:1px solid #173252;border-radius:12px;padding:10px}
+  .preview iframe{width:100%;height:320px;border:none;border-radius:8px;background:#fff}
+  .code-box{margin-top:10px}
+  .code-input{width:100%;min-height:140px;background:#0b1b2c;color:#e7f0fa;border:1px solid #173252;border-radius:12px;padding:10px;font-family:ui-monospace,Menlo,monospace}
+  .code-actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+
+  /* Tabs & Output */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .tab{padding:8px 12px;border:1px solid #173252;border-radius:999px;background:#0f2238;color:#cfe3f6;cursor:pointer}
+  .tab.active{background:#43a047;color:#fff;box-shadow:0 0 0 6px #43a04733}
+  .output{min-height:360px;background:#0b1b2c;border:1px solid #173252;border-radius:16px;overflow:auto;padding:12px}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0008;backdrop-filter:blur(4px);z-index:50}
+  .box{width:480px;background:var(--card);border:1px solid #173252;border-radius:16px;padding:16px}
+  .box h3{margin:0 0 8px 0}
+  .row{display:flex;gap:8px;margin-top:8px}
+  .row input, .row select, .row textarea{flex:1;background:#0d1f33;color:#e7f0fa;border:1px solid #173252;border-radius:10px;padding:8px}
+
+  /* Admin panel */
+  .admin{display:grid;gap:10px}
+  .admin .card{background:#0d1f33;border:1px solid #173252;border-radius:12px;padding:10px}
+  .admin label{font-size:13px;color:#b6c7d9}
+
+  /* User panel chip */
+  .chip{display:inline-block;border:1px solid #173252;border-radius:999px;padding:6px 10px;background:#0f2238;color:#cfe3f6;font-size:12px;margin-right:6px}
+
+  /* Calculator */
+  .calc{background:#0d1f33;border:1px solid #173252;border-radius:12px;padding:10px}
+  .calc .display{background:#0b1b2c;border:1px solid #173252;border-radius:8px;padding:8px;text-align:right;font-size:18px}
+  .calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  .calc button{border:none;border-radius:10px;padding:10px;background:#1e88e5;color:#fff;font-weight:700;cursor:pointer}
+  .calc button.op{background:#1b3a5b}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <h1>DOCHX ATALAY'IN ZEKASI — Tüm-İşlev Arayüz</h1>
+      <span class="tag">Beta</span>
+    </div>
+    <div class="controls">
+      <button id="openAuth" class="btn">Giriş/Kayıt</button>
+      <div id="micBtn" class="mic-btn" title="Mikrofon">🎤</div>
+    </div>
+    <div class="motto">zıhnını zorlayacak bılgılerımle hızmetındeyım</div>
+    <div class="userbar">
+      <span class="chip">Kullanıcı paneli</span>
+      <button id="openAdmin" class="btn">Yönetim paneli</button>
+      <span class="name" id="userName">Misafir</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Quick Start Squares -->
+    <section class="panel">
+      <h2>Giriş ekranı</h2>
+      <p class="desc">İnanılmaz yetenekler, profesyonel site, oyun, kod önizleme, hava durumu, haritalar, el içi analizi & tarot, sanal kabin ve daha fazlası.</p>
+      <div class="grid" id="grid">
+        <div class="square cap" data-action="capabilities">
+          <div class="title">Ben şunları yaparım; sen düşün, emrindeyim</div>
+          <div class="list">
+            • İş kurma fikirleri, model tasarım, otomasyon<br/>
+            • Oyun/Site/Program — tek komutla ve doğrulama ile<br/>
+            • Kodunu yapıştır: canlı çıktı önizle ve kopyala<br/>
+            • Hava durumu, canlı haritalar, astro/tarot<br/>
+            • Medya: görsel/video/logo/kartvizit, sesinden şarkı<br/>
+            • El içi analizi (eğlence) ve sanal kabin denemeleri
+          </div>
+        </div>
+
+        <div class="square orange" data-action="taskbox">
+          <div class="title">Görev için → Hızlı giriş</div>
+          <div class="hint">Kullanıcı adı alanın hızlı kalsın</div>
+        </div>
+
+        <div class="square" data-action="visual">
+          <div class="title">Görsel oluştur</div>
+          <div class="hint">Prompt ile 4K görseller</div>
+        </div>
+
+        <div class="square" data-action="codepreview">
+          <div class="title">Kod çıktısı önizle</div>
+          <div class="hint">HTML/CSS/JS yapıştır → canlı görün</div>
+        </div>
+
+        <div class="square" data-action="prosite">
+          <div class="title">Profesyonel web sitesi</div>
+          <div class="hint">Klavye veya canlı destek (kadın ses)</div>
+        </div>
+
+        <div class="square" data-action="weather">
+          <div class="title">Hava durumu</div>
+          <div class="hint">5 günlük veya istediğin gün sayısı</div>
+        </div>
+
+        <div class="square" data-action="astro">
+          <div class="title">Astro yorumlar</div>
+          <div class="hint">Günlük, mevsimlik, yıldızname</div>
+        </div>
+
+        <div class="square" data-action="map">
+          <div class="title">Canlı haritalar</div>
+          <div class="hint">Konum izni ve rota</div>
+        </div>
+
+        <div class="square" data-action="play">
+          <div class="title">Hızlı mini-oyun</div>
+          <div class="hint">Tarayıcı içinde oyna</div>
+        </div>
+
+        <div class="square" data-action="handanalysis">
+          <div class="title">El içi analizi & Tarot</div>
+          <div class="hint">Resim yükle + bilgiler</div>
+        </div>
+
+        <div class="square" data-action="virtualfit">
+          <div class="title">Sanal kabin — kıyafet giydir</div>
+          <div class="hint">Fotoğraf + kıyafet görseli</div>
+        </div>
+
+        <div class="square" data-action="posegen">
+          <div class="title">Sahne & poz üret</div>
+          <div class="hint">Arabaya yaslanmış gibi</div>
+        </div>
+
+        <div class="square" data-action="distmeter">
+          <div class="title">Mesafe ölçer</div>
+          <div class="hint">GPS ile metre/km</div>
+        </div>
+
+        <div class="square" data-action="calculator">
+          <div class="title">Hesap makinası</div>
+          <div class="hint">Hızlı işlemler</div>
+        </div>
+
+        <div class="square" data-action="photoweight">
+          <div class="title">Fotodan kg bilgisi (demo)</div>
+          <div class="hint">Yaklaşık tahmin</div>
+        </div>
+
+        <div class="square" data-action="funnyphoto">
+          <div class="title">Komik fotocu</div>
+          <div class="hint">Eğlenceli efektler</div>
+        </div>
+
+        <div class="square" data-action="diabetes">
+          <div class="title">Diyabet kontrol (genel)</div>
+          <div class="hint">Genel bilgilendirme</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Command, Camera & Upload -->
+    <section class="panel">
+      <h2>Komut ve yükleme</h2>
+      <div class="cmd-box">
+        <textarea id="cmdInput" class="cmd-input" placeholder='Örnek:
+- "oyun: web, runner"
+- "site: e-ticaret, ödeme: Iyzico"
+- "program: hesap makinesi"
+- "medya: video düzenle"
+- "şarkı: kendi sesimden, pop"
+- "konum: canlı rota, Beşiktaş → Kadıköy"
+- "astro: günlük, akrep"'></textarea>
+        <button class="btn" id="runBtn">Çalıştır</button>
+        <div class="camera-controls">
+          <button class="btn secondary" id="openCam">Kamera ile foto çek</button>
+          <button class="btn secondary" id="openGallery">Galeriden foto yükle</button>
+          <input id="galleryInput" type="file" accept="image/*" style="display:none" />
+        </div>
+      </div>
+      <div class="upload" id="uploadBox">
+        <p><strong>Dosya yükle:</strong> Fotoğraf/video/ses sürükle-bırak.</p>
+        <input id="fileInput" type="file" multiple accept="image/*,video/*,audio/*" />
+        <button class="btn" id="chooseFile">Dosya seç</button>
+        <div id="camPreview" style="margin-top:10px;display:none">
+          <video id="camVideo" autoplay playsinline style="width:100%;max-height:280px;border-radius:12px"></video>
+          <div class="code-actions">
+            <button class="btn" id="snapPhoto">Fotoğrafı yakala</button>
+            <button class="btn secondary" id="closeCam">Kamerayı kapat</button>
+          </div>
+          <canvas id="snapCanvas" width="640" height="480" style="width:100%;max-height:320px;border-radius:12px;margin-top:8px"></canvas>
+        </div>
+      </div>
+
+      <div class="preview" id="livePreview" style="display:none">
+        <h3>Canlı önizleme</h3>
+        <iframe id="previewFrame" title="Canlı önizleme"></iframe>
+      </div>
+      <div class="code-box">
+        <h3>Kodunu buraya yapıştır ve çıktıyı gör</h3>
+        <textarea id="codeInput" class="code-input" placeholder="Buraya HTML/CSS/JS kodunu yapıştır"></textarea>
+        <div class="code-actions">
+          <button class="btn" id="runCode">Çıktıyı burada gör</button>
+          <button class="btn" id="copyCode">Kodu kopyala</button>
+          <button class="btn" id="clearCode">Temizle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabs & Output -->
+    <section class="panel">
+      <h2>Paneller</h2>
+      <div class="tabs" id="tabs">
+        <div class="tab active" data-tab="game">Oyun</div>
+        <div class="tab" data-tab="site">Site</div>
+        <div class="tab" data-tab="program">Program</div>
+        <div class="tab" data-tab="media">Medya</div>
+        <div class="tab" data-tab="map">Harita</div>
+        <div class="tab" data-tab="astro">Astro</div>
+        <div class="tab" data-tab="weather">Hava</div>
+        <div class="tab" data-tab="hand">El & Tarot</div>
+        <div class="tab" data-tab="virtual">Sanal kabin</div>
+        <div class="tab" data-tab="calc">Hesap makinası</div>
+        <div class="tab" data-tab="funny">Komik fotocu</div>
+        <div class="tab" data-tab="weight">Foto→kg (demo)</div>
+        <div class="tab" data-tab="diabetes">Diyabet (genel)</div>
+        <div class="tab" data-tab="history">Geçmiş</div>
+        <div class="tab" data-tab="admin">Yönetim</div>
+        <div class="tab" data-tab="user">Kullanıcı</div>
+      </div>
+      <div class="output" id="output"></div>
+    </section>
+  </main>
+
+  <footer style="padding:10px;text-align:center;color:#b6c7d9">
+    © DOCHX ATALAY'IN ZEKASI — mavi, beyaz, yeşil temalı arayüz
+  </footer>
+</div>
+
+<!-- Auth Modal -->
+<div id="authModal" class="modal">
+  <div class="box">
+    <h3>Giriş / Kayıt</h3>
+    <p class="desc">Gmail veya telefonla kayıt ol, doğrulama kodu ile giriş yap.</p>
+    <div class="row"><input id="emailInput" type="email" placeholder="Gmail adresi" /></div>
+    <div class="row"><input id="phoneInput" type="tel" placeholder="Telefon numarası" /></div>
+    <div class="row"><button class="btn" id="sendCode">Doğrulama kodu gönder</button></div>
+    <div class="row"><input id="codeInput" type="text" placeholder="Doğrulama kodu" /></div>
+    <div class="row">
+      <button class="btn" id="verifyCode">Doğrula ve giriş yap</button>
+      <button class="btn" id="closeAuth">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Modal -->
+<div id="adminModal" class="modal">
+  <div class="box">
+    <h3>Yönetim Paneli</h3>
+    <p class="desc">Arayüz ve yetenekleri düzenle — profesyonel kontrol.</p>
+    <div class="admin">
+      <div class="card">
+        <label>Başlık</label>
+        <input id="adminTitle" type="text" value="DOCHX ATALAY'IN ZEKASI — Tüm-İşlev Arayüz" />
+      </div>
+      <div class="card">
+        <label>Motto</label>
+        <input id="adminMotto" type="text" value="zıhnını zorlayacak bılgılerımle hızmetındeyım" />
+      </div>
+      <div class="card">
+        <label>Giriş kareleri görünümü</label>
+        <select id="adminSquares"><option value="6">6 sütun</option><option value="3">3 sütun</option><option value="2" selected>2 sütun</option></select>
+      </div>
+      <div class="card">
+        <label>Tema yoğunluğu</label>
+        <select id="adminTheme"><option value="mavi">Mavi</option><option value="yeşil">Yeşil</option><option value="dengeli" selected>Dengeli</option></select>
+      </div>
+      <div class="card">
+        <button class="btn" id="applyAdmin">Uygula</button>
+        <button class="btn" id="closeAdmin">Kapat</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hand Analysis & Tarot Modal -->
+<div id="handModal" class="modal">
+  <div class="box">
+    <h3>El içi analizi & Tarot (Eğlence amaçlı)</h3>
+    <p class="desc">Lütfen elinizin içini kameranızla çekip yükleyin. Ek bilgilerle kişisel paneli doldurun.</p>
+    <div class="row"><input id="handName" type="text" placeholder="Adınız" /></div>
+    <div class="row"><input id="handMother" type="text" placeholder="Anne adı" /></div>
+    <div class="row"><input id="handBirth" type="number" min="1900" max="2100" placeholder="Doğum yılı" /></div>
+    <div class="row"><input id="handTarotQ" type="text" placeholder="Tarot sorunuz" /></div>
+    <div class="row"><input id="handFile" type="file" accept="image/*" /></div>
+    <div class="row">
+      <button class="btn" id="analyzeHand">Analiz Et</button>
+      <button class="btn" id="closeHand">Kapat</button>
+    </div>
+    <div class="row"><div id="handOut" style="width:100%;min-height:80px;background:#0d1f33;border:1px solid #173252;border-radius:12px;padding:10px"></div></div>
+  </div>
+</div>
+
+<script>
+  // ===== State =====
+  const state = {
+    session: { user: null, verified: false, guestQuota: 5 },
+    files: [],
+    history: [],
+    activeTab: 'game',
+    micListening: false,
+    pendingCode: null,
+    camStream: null,
+    lastPhotoDataUrl: null
+  };
+
+  // ===== Elements =====
+  const el = {
+    micBtn: document.getElementById('micBtn'),
+    openAuth: document.getElementById('openAuth'),
+    authModal: document.getElementById('authModal'),
+    emailInput: document.getElementById('emailInput'),
+    phoneInput: document.getElementById('phoneInput'),
+    sendCode: document.getElementById('sendCode'),
+    codeInput: document.getElementById('codeInput'),
+    verifyCode: document.getElementById('verifyCode'),
+    closeAuth: document.getElementById('closeAuth'),
+    openAdmin: document.getElementById('openAdmin'),
+    adminModal: document.getElementById('adminModal'),
+    adminTitle: document.getElementById('adminTitle'),
+    adminMotto: document.getElementById('adminMotto'),
+    adminSquares: document.getElementById('adminSquares'),
+    adminTheme: document.getElementById('adminTheme'),
+    applyAdmin: document.getElementById('applyAdmin'),
+    closeAdmin: document.getElementById('closeAdmin'),
+    userName: document.getElementById('userName'),
+
+    grid: document.getElementById('grid'),
+    cmdInput: document.getElementById('cmdInput'),
+    runBtn: document.getElementById('runBtn'),
+    fileInput: document.getElementById('fileInput'),
+    chooseFile: document.getElementById('chooseFile'),
+    uploadBox: document.getElementById('uploadBox'),
+    livePreview: document.getElementById('livePreview'),
+    previewFrame: document.getElementById('previewFrame'),
+    codeInput: document.getElementById('codeInput'),
+    runCode: document.getElementById('runCode'),
+    copyCode: document.getElementById('copyCode'),
+    clearCode: document.getElementById('clearCode'),
+
+    tabs: document.getElementById('tabs'),
+    output: document.getElementById('output'),
+
+    openCam: document.getElementById('openCam'),
+    openGallery: document.getElementById('openGallery'),
+    galleryInput: document.getElementById('galleryInput'),
+    camPreview: document.getElementById('camPreview'),
+    camVideo: document.getElementById('camVideo'),
+    snapPhoto: document.getElementById('snapPhoto'),
+    snapCanvas: document.getElementById('snapCanvas'),
+    closeCam: document.getElementById('closeCam'),
+
+    handModal: document.getElementById('handModal'),
+    handName: document.getElementById('handName'),
+    handMother: document.getElementById('handMother'),
+    handBirth: document.getElementById('handBirth'),
+    handTarotQ: document.getElementById('handTarotQ'),
+    handFile: document.getElementById('handFile'),
+    analyzeHand: document.getElementById('analyzeHand'),
+    closeHand: document.getElementById('closeHand')
+  };
+
+  // ===== Helpers =====
+  function speak(text){
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices();
+      const trVoice = voices.find(v=>/tr/i.test(v.lang));
+      if(trVoice) u.voice = trVoice;
+      u.pitch = 1.05; u.rate = 1; u.volume = 1;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function setTab(name){
+    state.activeTab = name;
+    [...el.tabs.children].forEach(t=> t.classList.toggle('active', t.dataset.tab===name));
+    renderTab();
+  }
+  function setOutput(html){ el.output.innerHTML = html; }
+  function escapeHTML(s){ return s.replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+  function showModal(modal, open){ modal.style.display = open ? 'flex' : 'none'; }
+
+  // ===== Mic =====
+  el.micBtn.addEventListener('click', ()=>{
+    el.micBtn.classList.toggle('listening');
+    const on = el.micBtn.classList.contains('listening');
+    speak(on ? 'Hoş geldiniz. Komutunuzu dinliyorum.' : 'Dinleme kapatıldı.');
+  });
+
+  // ===== Auth =====
+  el.openAuth.addEventListener('click', ()=> showModal(el.authModal, true));
+  el.closeAuth.addEventListener('click', ()=> showModal(el.authModal, false));
+  el.sendCode.addEventListener('click', ()=>{
+    const email = el.emailInput.value.trim();
+    const phone = el.phoneInput.value.trim();
+    if(!email && !phone){ alert('Gmail veya telefon girin'); return; }
+    state.pendingCode = String(Math.floor(100000 + Math.random()*900000));
+    alert('Doğrulama kodu gönderildi: '+ state.pendingCode);
+    speak('Doğrulama kodu gönderildi. Lütfen kodu girin.');
+  });
+  el.verifyCode.addEventListener('click', ()=>{
+    const code = el.codeInput.value.trim();
+    if(code && code===state.pendingCode){
+      state.session.verified = true;
+      state.session.user = {
+        email: el.emailInput.value.trim() || null,
+        phone: el.phoneInput.value.trim() || null,
+        displayName: (el.emailInput.value.trim().split('@')[0]) || el.phoneInput.value.trim() || 'Kullanıcı'
+      };
+      el.userName.textContent = state.session.user.displayName;
+      showModal(el.authModal, false);
+      speak(`Hoş geldiniz ${state.session.user.displayName}.`);
+    }else{
+      alert('Kod geçersiz');
+    }
+  });
+
+  // ===== Admin Panel =====
+  el.openAdmin.addEventListener('click', ()=> showModal(el.adminModal, true));
+  el.closeAdmin.addEventListener('click', ()=> showModal(el.adminModal, false));
+  el.applyAdmin.addEventListener('click', ()=>{
+    document.title = el.adminTitle.value;
+    document.querySelector('.brand h1').textContent = el.adminTitle.value;
+    document.querySelector('.motto').textContent = el.adminMotto.value;
+    const cols = el.adminSquares.value;
+    document.querySelector('.grid').style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    const theme = el.adminTheme.value;
+    if(theme==='mavi'){ document.documentElement.style.setProperty('--accent','#1e88e5'); }
+    if(theme==='yeşil'){ document.documentElement.style.setProperty('--accent','#43a047'); }
+    if(theme==='dengeli'){ document.documentElement.style.setProperty('--accent','#43a047'); document.documentElement.style.setProperty('--primary','#1e88e5'); }
+    alert('Ayarlar uygulandı');
+    showModal(el.adminModal, false);
+  });
+
+  // ===== Camera & Gallery =====
+  el.openCam.addEventListener('click', async ()=>{
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      state.camStream = stream;
+      el.camVideo.srcObject = stream;
+      el.camPreview.style.display = 'block';
+      speak('Kamera açıldı. Fotoğrafı yakalayabilirsiniz.');
+    }catch(err){
+      alert('Kamera açılamadı: ' + err.message);
+    }
+  });
+  el.closeCam.addEventListener('click', ()=>{
+    if(state.camStream){
+      state.camStream.getTracks().forEach(t=>t.stop());
+      state.camStream = null;
+    }
+    el.camPreview.style.display = 'none';
+  });
+  el.snapPhoto.addEventListener('click', ()=>{
+    const ctx = el.snapCanvas.getContext('2d');
+    const w = el.snapCanvas.width, h = el.snapCanvas.height;
+    ctx.fillStyle = '#000'; ctx.fillRect(0,0,w,h);
+    try{
+      ctx.drawImage(el.camVideo, 0, 0, w, h);
+      state.lastPhotoDataUrl = el.snapCanvas.toDataURL('image/png');
+      setOutput(`<div class="card"><h3>Yakalanan fotoğraf</h3><img src="${state.lastPhotoDataUrl}" style="max-width:100%;border-radius:12px" /></div>`);
+    }catch(e){
+      alert('Fotoğraf yakalanamadı.');
+    }
+  });
+  el.openGallery.addEventListener('click', ()=> el.galleryInput.click());
+  el.galleryInput.addEventListener('change', e=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      state.lastPhotoDataUrl = reader.result;
+      setOutput(`<div class="card"><h3>Galeriden yüklenen foto</h3><img src="${reader.result}" style="max-width:100%;border-radius:12px" /></div>`);
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // ===== Quick Squares Actions =====
+  el.grid.addEventListener('click', (e)=>{
+    const card = e.target.closest('.square');
+    if(!card) return;
+    const action = card.dataset.action;
+
+    if(action==='capabilities'){
+      setOutput(`<div class="card"><h3>İnanılmaz Yetenekler</h3>
+      <p><strong>İş kurma ve fikir:</strong> Sektör analizi, iş modeli, MVP planı, otomasyon akışları.</p>
+      <p><strong>Üretim:</strong> Oyun/Site/Program — tek komutla plan→analiz→test→çıktı.</p>
+      <p><strong>Kod Önizleme:</strong> HTML/CSS/JS yapıştır; canlı gör.</p>
+      <p><strong>Medya:</strong> Görsel/video/logo/kartvizit; sesinden şarkı.</p>
+      <p><strong>Harita ve Hava:</strong> Konum izni ve rota; 5 günlük hava raporu.</p>
+      <p><strong>Astro/Tarot:</strong> Günlük yorumlar, mevsimlik renk, eğlenceli yıldızname ve tarot.</p>
+      <p><strong>Sanal Kabin:</strong> Fotoğraf ve kıyafetle deneme.</p>
+      </div>`);
+      return;
+    }
+
+    if(action==='taskbox'){
+      showModal(el.authModal, true);
+      speak('Görev için hızlı giriş panelini açtım.');
+      return;
+    }
+
+    if(action==='visual'){
+      setTab('media');
+      setOutput(`<div class="card"><h3>Görsel oluştur</h3><p>Prompt gir: "görsel: mavi-yeşil neon şehir"</p></div>`);
+      return;
+    }
+
+    if(action==='codepreview'){
+      el.livePreview.style.display='block';
+      setOutput(`<div class="card"><h3>Kod çıktısı önizleme</h3><p>Yukarıdaki kutuya kodunu yapıştır ve "Çıktıyı burada gör" butonuna bas.</p></div>`);
+      return;
+    }
+
+    if(action==='prosite'){
+      setTab('site');
+      setOutput(`<div class="card">
+        <h3>Profesyonel Web Sitesi</h3>
+        <p><strong>Seçenek:</strong> Klavye ile yaz veya canlı destek (kadın ses) kullan.</p>
+        <p><strong>Öneri:</strong> "site: e-ticaret, ödeme: Iyzico + Stripe, tema: mavi-yeşil"</p>
+      </div>`);
+      speak('Profesyonel web sitesi modunu açtım. Dilediğin gibi yönlendirebilirim.');
+      return;
+    }
+
+    if(action==='weather'){
+      setTab('weather');
+      setOutput(`<div class="card">
+        <h3>Hava durumu</h3>
+        <p>Kaç günlük hava durumu istersin?</p>
+        <div class="row">
+          <input id="weatherDays" type="number" min="1" max="10" value="5" />
+          <button class="btn" id="getWeather">Getir</button>
+        </div>
+        <div id="weatherOut" style="margin-top:10px"></div>
+      </div>`);
+      setTimeout(()=>{
+        const btn = document.getElementById('getWeather');
+        btn?.addEventListener('click', ()=>{
+          const d = Math.min(10, Math.max(1, Number(document.getElementById('weatherDays').value || 5)));
+          document.getElementById('weatherOut').innerHTML = `<p><strong>${d} günlük hava durumu:</strong> Demo verisi — API bağla.</p>`;
+          speak(`${d} günlük hava durumu hazır. Gerçek verilere bağlanınca canlı göstereceğim.`);
+        });
+      }, 50);
+      return;
+    }
+
+    if(action==='astro'){
+      setTab('astro');
+      setOutput(`<div class="card"><h3>Astro yorumlar</h3><p>Örnek: "astro: günlük, akrep"</p></div>`);
+      return;
+    }
+
+    if(action==='map'){
+      setTab('map');
+      setOutput(`<div class="card">
+        <h3>Canlı haritalar</h3>
+        <p>Konum izni iste ve rota oluştur.</p>
+        <button class="btn" id="askLoc">Telefonunuzun konumunu açın</button>
+        <div id="mapOut" style="margin-top:10px"></div>
+      </div>`);
+      setTimeout(()=>{
+        const btn = document.getElementById('askLoc');
+        btn?.addEventListener('click', ()=>{
+          if(!navigator.geolocation){ alert('Konum API yok'); return; }
+          navigator.geolocation.getCurrentPosition(pos=>{
+            const {latitude, longitude} = pos.coords;
+            document.getElementById('mapOut').innerHTML = `<p><strong>Konum:</strong> ${latitude.toFixed(4)}, ${longitude.toFixed(4)}</p><div style="height:300px;background:#0d1f33;border:1px solid #173252;border-radius:12px;display:grid;place-items:center">Harita placeholder</div>`;
+            speak('Konumunuzu aldım. Harita panelini gösteriyorum.');
+          }, err=> alert('Konum hatası: '+err.message));
+        });
+      }, 50);
+      return;
+    }
+
+    if(action==='play'){
+      setTab('game');
+      const gameHtml = `<style>
+        .g{height:300px;background:#081321;border:1px solid #173252;border-radius:12px;position:relative;overflow:hidden}
+        .p{width:24px;height:24px;background:#1e88e5;position:absolute;left:10px;bottom:10px;border-radius:6px}
+        .o{width:20px;height:40px;background:#43a047;position:absolute;right:-20px;bottom:10px;border-radius:6px}
+      </style>
+      <div class="g" id="g"><div class="p" id="p"></div><div class="o" id="o"></div></div>
+      <p class="desc">Mini-oyun: Boşluk tuşu ile zıpla, engelden kaç.</p>
+      <script>
+        (function(){
+          const g=document.getElementById('g'); const p=document.getElementById('p'); const o=document.getElementById('o');
+          let vy=0, y=10, ox=g.clientWidth, speed=3;
+          function loop(){
+            vy+=0.6; y=Math.max(10, y-vy); if(y===10) vy=0;
+            p.style.bottom=y+'px';
+            ox-=speed; if(ox<-20){ ox=g.clientWidth; speed=Math.min(8, speed+0.1); }
+            o.style.right=(g.clientWidth-ox-20)+'px';
+            requestAnimationFrame(loop);
+          }
+          loop();
+          window.addEventListener('keydown', e=>{ if(e.code==='Space'){ vy=8; } });
+        })();
+      </script>`;
+      setOutput(`<div class="card"><h3>Hızlı mini-oyun</h3>${gameHtml}</div>`);
+      return;
+    }
+
+    if(action==='handanalysis'){
+      showModal(el.handModal, true);
+      speak('El içi analizi ve tarot panelini açtım. Görsel yükleyebilirsiniz.');
+      return;
+    }
+
+    if(action==='virtualfit'){
+      setTab('virtual');
+      setOutput(`<div class="card">
+        <h3>Sanal kabin — kıyafet giydir (demo)</h3>
+        <p>Adımlar: 1) Kendi fotoğrafını yükle (kamera veya galeri). 2) Kıyafet görselini yükle.</p>
+        <div class="row">
+          <input id="fitSelf" type="file" accept="image/*" />
+          <input id="fitCloth" type="file" accept="image/*" />
+        </div>
+        <div class="row"><button class="btn" id="applyFit">Giydir</button></div>
+        <div id="fitOut" style="margin-top:10px"></div>
+      </div>`);
+      setTimeout(()=>{
+        const apply = document.getElementById('applyFit');
+        apply?.addEventListener('click', ()=>{
+          const selfF = document.getElementById('fitSelf').files[0];
+          const clothF = document.getElementById('fitCloth').files[0];
+          if(!selfF || !clothF){ alert('Lütfen hem kişisel foto hem kıyafet görselini seçin'); return; }
+          const r1 = new FileReader(), r2 = new FileReader();
+          r1.onload = ()=> {
+            const selfData = r1.result;
+            r2.onload = ()=>{
+              const clothData = r2.result;
+              const html = `
+                <div style="position:relative;display:inline-block">
+                  <img src="${selfData}" style="max-width:100%;border-radius:12px" />
+                  <img src="${clothData}" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-20%) scale(0.6);opacity:0.85;border-radius:8px" />
+                </div>
+                <p class="desc">Demo yerleşim: Gerçek giydirme için segmentasyon/alignment gerekir.</p>`;
+              document.getElementById('fitOut').innerHTML = html;
+              speak('Kıyafeti üzerine yerleştirdim. Demo önizleme hazır.');
+            };
+            r2.readAsDataURL(clothF);
+          };
+          r1.readAsDataURL(selfF);
+        });
+      }, 50);
+      return;
+    }
+
+    if(action==='posegen'){
+      setTab('media');
+      setOutput(`<div class="card">
+        <h3>Sahne & poz üret (demo)</h3>
+        <p>Örnek: "beni arabaya yaslanmış şekilde göster" — Yüklediğiniz fotoğrafa sahne etiketi ekleyip maket önizleme sunuyorum.</p>
+        <div id="poseOut" style="margin-top:10px"></div>
+      </div>`);
+      return;
+    }
+
+    if(action==='distmeter'){
+      setTab('map');
+      setOutput(`<div class="card">
+        <h3>Mesafe ölçer</h3>
+        <p>İki noktanın en kısa mesafesini hesaplar (GPS koordinatlarla).</p>
+        <div class="row">
+          <input id="lat1" type="number" step="0.0001" placeholder="Lat1" />
+          <input id="lon1" type="number" step="0.0001" placeholder="Lon1" />
+        </div>
+        <div class="row">
+          <input id="lat2" type="number" step="0.0001" placeholder="Lat2" />
+          <input id="lon2" type="number" step="0.0001" placeholder="Lon2" />
+        </div>
+        <div class="row"><button class="btn" id="calcDist">Mesafeyi hesapla</button></div>
+        <div id="distOut" style="margin-top:10px"></div>
+      </div>`);
+      setTimeout(()=>{
+        const btn = document.getElementById('calcDist');
+        btn?.addEventListener('click', ()=>{
+          const lat1 = parseFloat(document.getElementById('lat1').value);
+          const lon1 = parseFloat(document.getElementById('lon1').value);
+          const lat2 = parseFloat(document.getElementById('lat2').value);
+          const lon2 = parseFloat(document.getElementById('lon2').value);
+          if([lat1,lon1,lat2,lon2].some(isNaN)){ alert('Koordinatları girin'); return; }
+          const R = 6371e3;
+          const toRad = d => d*Math.PI/180;
+          const φ1 = toRad(lat1), φ2 = toRad(lat2);
+          const Δφ = toRad(lat2-lat1), Δλ = toRad(lon2-lon1);
+          const a = Math.sin(Δφ/2)**2 + Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2;
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+          const d = R*c;
+          document.getElementById('distOut').innerHTML = `<p><strong>Mesafe:</strong> ${d.toFixed(1)} metre (${(d/1000).toFixed(3)} km)</p>`;
+        });
+      }, 50);
+      return;
+    }
+
+    if(action==='calculator'){
+      setTab('calc');
+      setOutput(`<div class="card">
+        <h3>Hesap makinası</h3>
+        <div class="calc">
+          <div class="display" id="calcScreen">0</div>
+          <div class="keys" id="calcKeys"></div>
+        </div>
+      </div>`);
+      setTimeout(initCalc,50);
+      return;
+    }
+
+    if(action==='photoweight'){
+      setTab('weight');
+      setOutput(`<div class="card">
+        <h3>Fotodan kg bilgisi (demo)</h3>
+        <p>Fotoğrafı yükleyin; sadece eğlence amaçlı yaklaşık bir tahmin gösteririm.</p>
+        <div class="row"><input id="wPhoto" type="file" accept="image/*" /></div>
+        <div class="row"><button class="btn" id="estW">Tahmin et</button></div>
+        <div id="wOut" style="margin-top:10px"></div>
+      </div>`);
+      setTimeout(()=>{
+        document.getElementById('estW')?.addEventListener('click', ()=>{
+          const f = document.getElementById('wPhoto').files[0];
+          if(!f){ alert('Fotoğraf seçin'); return; }
+          const reader = new FileReader();
+          reader.onload = ()=>{
+            const img = `<img src="${reader.result}" style="max-width:100%;border-radius:12px" />`;
+            const guess = 50 + Math.floor(Math.random()*50);
+            document.getElementById('wOut').innerHTML = img + `<p><strong>Tahmini kg (demo):</strong> ~${guess} kg</p><p class="desc">Bu sadece eğlence amaçlı bir tahmindir.</p>`;
+          };
+          reader.readAsDataURL(f);
+        });
+      },50);
+      return;
+    }
+
+    if(action==='funnyphoto'){
+      setTab('funny');
+      setOutput(`<div class="card">
+        <h3>Komik fotocu</h3>
+        <p>Fotoğraf yükleyin; eğlenceli renk/çerçeve/karikatür filtresi eklerim (demo).</p>
+        <div class="row"><input id="funPhoto" type="file" accept="image/*" /></div>
+        <div class="row"><button class="btn" id="funDo">Komikleştir</button></div>
+        <div id="funOut" style="margin-top:10px"></div>
+      </div>`);
+      setTimeout(()=>{
+        document.getElementById('funDo')?.addEventListener('click', ()=>{
+          const f = document.getElementById('funPhoto').files[0];
+          if(!f){ alert('Fotoğraf seçin'); return; }
+          const reader = new FileReader();
+          reader.onload = ()=>{
+            const html = `
+            <div style="position:relative;display:inline-block">
+              <img src="${reader.result}" style="max-width:100%;border-radius:12px;filter:hue-rotate(120deg) saturate(1.4) contrast(1.1)" />
+              <div style="position:absolute;inset:10px;border:6px dashed #fb8c00;border-radius:12px"></div>
+              <div style="position:absolute;bottom:8px;left:8px;background:#0008;color:#fff;padding:6px 10px;border-radius:8px">😂 Komik!</div>
+            </div>`;
+            document.getElementById('funOut').innerHTML = html;
+          };
+          reader.readAsDataURL(f);
+        });
+      },50);
+      return;
+    }
+
+    if(action==='diabetes'){
+      setTab('diabetes');
+      setOutput(`<div class="card">
+        <h3>Diyabet kontrol (genel bilgilendirme)</h3>
+        <p>Genel bilgiler sunarım; kişiye özel tıbbi öneri yerine profesyonel destek önerilir.</p>
+        <ul>
+          <li>Dengeli beslenme ve porsiyon kontrolü</li>
+          <li>Düzenli fiziksel aktivite (yürüyüş vb.)</li>
+          <li>Uykuyu düzenlemek ve stresi yönetmek</li>
+          <li>Etiket okuma ve basit şekerleri sınırlama</li>
+        </ul>
+        <p class="desc">Kişisel sağlık kararları için bir sağlık profesyoneline danışın.</p>
+      </div>`);
+      return;
+    }
+  });
+
+  // ===== File upload =====
+  el.chooseFile.addEventListener('click', ()=> el.fileInput.click());
+  el.fileInput.addEventListener('change', e=>{
+    state.files.push(...[...e.target.files]);
+    setOutput(`<div class="card"><h3>Dosyalar</h3><p>${state.files.map(f=>f.name).join(', ') || '—'}</p></div>`);
+  });
+  el.uploadBox.addEventListener('dragover', e=> e.preventDefault());
+  el.uploadBox.addEventListener('drop', e=>{
+    e.preventDefault();
+    state.files.push(...[...e.dataTransfer.files]);
+    setOutput(`<div class="card"><h3>Dosyalar</h3><p>${state.files.map(f=>f.name).join(', ') || '—'}</p></div>`);
+  });
+
+  // ===== Run command =====
+  el.runBtn.addEventListener('click', ()=>{
+    const raw = el.cmdInput.value.trim();
+    if(!raw){ setOutput('<div class="card"><p>Komut boş.</p></div>'); return; }
+    routeCommand(raw);
+  });
+
+  function routeCommand(raw){
+    const lower = raw.toLowerCase();
+    if(lower.startsWith('oyun:')){ setTab('game'); setOutput(`<div class="card"><h3>Oyun üretimi</h3><p>${escapeHTML(raw.slice(5))}</p></div>`); return; }
+    if(lower.startsWith('site:')){ setTab('site'); setOutput(`<div class="card"><h3>Site üretimi</h3><p>${escapeHTML(raw.slice(5))}</p></div>`); return; }
+    if(lower.startsWith('program:')){ setTab('program'); setOutput(`<div class="card"><h3>Program üretimi</h3><p>${escapeHTML(raw.slice(8))}</p></div>`); return; }
+    if(lower.startsWith('medya:')){ setTab('media'); setOutput(`<div class="card"><h3>Medya düzenleme</h3><p>${escapeHTML(raw.slice(6))}</p></div>`); return; }
+    if(lower.startsWith('şarkı:')){ setTab('media'); setOutput(`<div class="card"><h3>Sesinden şarkı</h3><p>${escapeHTML(raw.slice(6))}</p></div>`); return; }
+    if(lower.startsWith('konum:')||lower.startsWith('harita:')){ setTab('map'); setOutput(`<div class="card"><h3>Harita</h3><p>${escapeHTML(raw.split(':')[1]||'' )}</p></div>`); return; }
+    if(lower.startsWith('astro:')){ setTab('astro'); setOutput(`<div class="card"><h3>Astro</h3><p>${escapeHTML(raw.slice(6))}</p></div>`); return; }
+    if(lower.startsWith('hava:')){ setTab('weather'); setOutput(`<div class="card"><h3>Hava</h3><p>${escapeHTML(raw.slice(5))}</p></div>`); return; }
+    setOutput(`<div class="card"><h3>Genel komut</h3><p>${escapeHTML(raw)}</p></div>`);
+  }
+
+  // ===== Code preview =====
+  el.runCode.addEventListener('click', ()=>{
+    const code = el.codeInput.value;
+    if(!code){ alert('Kod alanı boş'); return; }
+    el.livePreview.style.display='block';
+    const blob = new Blob([code], {type:'text/html'});
+    el.previewFrame.src = URL.createObjectURL(blob);
+  });
+  el.copyCode.addEventListener('click', ()=>{
+    navigator.clipboard.writeText(el.codeInput.value || '').then(()=> alert('Kod kopyalandı'));
+  });
+  el.clearCode.addEventListener('click', ()=> el.codeInput.value='');
+
+  // ===== Tabs =====
+  [...el.tabs.children].forEach(t=> t.addEventListener('click', ()=> setTab(t.dataset.tab)));
+
+  function renderTab(){
+    if(state.activeTab==='history'){
+      const list = state.history.map(h=>`<div class="card"><p><strong>${h.category}</strong> — ${escapeHTML(h.payload)}</p></div>`).join('');
+      setOutput(list || '<div class="card"><p>Henüz geçmiş yok.</p></div>');
+      return;
+    }
+    if(state.activeTab==='admin'){
+      setOutput(`<div class="card"><p>Yönetim panelini üstteki butondan açıp ayarları düzenleyebilirsin.</p></div>`);
+      return;
+    }
+    if(state.activeTab==='user'){
+      setOutput(`<div class="card"><h3>Kullanıcı paneli</h3>
+        <p><strong>Ad:</strong> ${state.session.user?.displayName || 'Misafir'}</p>
+        <p><strong>E-posta:</strong> ${state.session.user?.email || '—'}</p>
+        <p><strong>Telefon:</strong> ${state.session.user?.phone || '—'}</p>
+        <p><strong>Komut hakkı:</strong> ${state.session.verified ? 'Sınırsız' : state.session.guestQuota}</p>
+      </div>`);
+      return;
+    }
+    if(state.activeTab==='hand'){
+      setOutput(`<div class="card"><p>El içi analizi & Tarot için giriş ekranındaki kutudan paneli açın.</p></div>`);
+      return;
+    }
+  }
+
+  // ===== Hand Analysis & Tarot =====
+  el.analyzeHand.addEventListener('click', ()=>{
+    const name = el.handName.value.trim() || '—';
+    const mother = el.handMother.value.trim() || '—';
+    const birth = el.handBirth.value || '—';
+    const tarotQ = el.handTarotQ.value.trim() || '—';
+    const file = el.handFile.files[0];
+
+    if(!file){ alert('Lütfen el içi görüntüsünü yükleyin'); return; }
+
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const img = `<img src="${reader.result}" alt="El içi" style="max-width:100%;border-radius:12px;border:1px solid #173252" />`;
+      const info = `
+        <p><strong>Ad:</strong> ${escapeHTML(name)}</p>
+        <p><strong>Anne adı:</strong> ${escapeHTML(mother)}</p>
+        <p><strong>Doğum yılı:</strong> ${escapeHTML(birth)}</p>
+        <p><strong>Tarot sorusu:</strong> ${escapeHTML(tarotQ)}</p>
+      `;
+      const tarotDemo = `<p><strong>Tarot (demo):</strong> Odak ve denge vurgusu; küçük adımlar büyük etkiler yaratır. Soruna yaklaşırken net hedef koy.</p>`;
+      document.getElementById('handOut').innerHTML = img + '<div style="margin-top:10px">'+ info + tarotDemo + '</div>';
+      setTab('hand');
+      setOutput(`<div class="card"><h3>El içi analizi & Tarot — Özet</h3>${img}<div style="margin-top:10px">${info}${tarotDemo}</div></div>`);
+      speak('Görsel yüklendi. Bilgileri ve tarot özetini gösteriyorum.');
+    };
+    reader.readAsDataURL(file);
+  });
+  el.closeHand.addEventListener('click', ()=> showModal(el.handModal, false));
+
+  // ===== Calculator =====
+  function initCalc(){
+    const screenHTML = document.getElementById('calcScreen');
+    const keys = document.getElementById('calcKeys');
+    const layout = ['C','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','.','0','⌫','='];
+    let acc=null, op=null, fresh=true;
+    function show(v){ screenHTML.textContent = String(v).slice(0,18); }
+    function applyOp(a,b,op){ switch(op){ case '+': return a+b; case '−': return a-b; case '×': return a*b; case '÷': return b===0 ? '∞' : a/b; default: return b; } }
+    layout.forEach(k=>{
+      const b = document.createElement('button'); b.textContent=k; b.className = ['÷','×','−','+','C','±','%','⌫','=','.'].includes(k)?'op':'';
+      b.addEventListener('click', ()=>{
+        const isNum = /^[0-9]$/.test(k);
+        if(isNum){ show((fresh||screenHTML.textContent==='0')?k:screenHTML.textContent+k); fresh=false; return; }
+        if(k==='.'){ if(!screenHTML.textContent.includes('.')) show(screenHTML.textContent+'.'); fresh=false; return; }
+        if(k==='C'){ acc=null; op=null; show(0); fresh=true; return; }
+        if(k==='⌫'){ show(screenHTML.textContent.length>1?screenHTML.textContent.slice(0,-1):0); return; }
+        if(k==='±'){ show(String(Number(screenHTML.textContent)*-1)); return; }
+        if(k==='%'){ show(String(Number(screenHTML.textContent)/100)); return; }
+        if(k==='='){ if(op!==null && acc!==null){ const res = applyOp(acc, Number(screenHTML.textContent), op); show(res); acc = Number(res)==res ? Number(res) : null; op=null; fresh=true; } return; }
+        if(['+','−','×','÷'].includes(k)){
+          if(op && !fresh){ const res = applyOp(acc, Number(screenHTML.textContent), op); show(res); acc = Number(res)==res ? Number(res) : null; } else { acc = Number(screenHTML.textContent); }
+          op = k; fresh=true; return;
+        }
+      });
+      keys.appendChild(b);
+    });
+  }
+
+  // ===== Init =====
+  setOutput('<div class="card"><p>Bir kare düğmeye dokun veya komut yaz. Kodunu yapıştırıp canlı çıktıyı burada gör. Kamera/Galeri ile foto ekleyebilirsin.</p></div>');
+  speak('Hoş geldiniz. Yazılı veya sesli komutla başlayabilirsiniz.');
+</script>
+</body>
+</html>
